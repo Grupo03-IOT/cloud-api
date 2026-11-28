@@ -24,6 +24,9 @@ public interface RoomRepository {
 
     List<Room> findActiveBySiteId(UUID siteId);
 
+    /** Todas las salas del local, activas o no. */
+    List<Room> findAllBySiteId(UUID siteId);
+
     /**
      * Salas dadas de alta automáticamente que nadie ha clasificado todavía.
      */

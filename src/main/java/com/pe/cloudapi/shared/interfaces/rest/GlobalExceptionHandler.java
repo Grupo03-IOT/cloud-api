@@ -50,6 +50,10 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DomainException.class)
     public ResponseEntity<ErrorResponse> handleDomain(DomainException ex,
                                                       HttpServletRequest request) {
+        if (!ex.getContext().isEmpty()) {
+            return ErrorResponse.withContext(ErrorKindHttpMapper.toStatus(ex.getError().kind()),
+                    ex.getError().code(), ex.getMessage(), request, ex.getContext());
+        }
         return respond(ex.getError(), ex.getMessage(), request);
     }
 

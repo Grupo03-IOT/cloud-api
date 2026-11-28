@@ -2,6 +2,7 @@ package com.pe.cloudapi.monitoring.domain.model.aggregates;
 
 import com.pe.cloudapi.monitoring.domain.model.commands.ClassifyRoomCommand;
 import com.pe.cloudapi.monitoring.domain.model.commands.CreateRoomCommand;
+import com.pe.cloudapi.monitoring.domain.model.commands.RegisterRoomCommand;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -50,6 +51,25 @@ public class Room {
     }
 
     /**
+     * Da de alta una sala desde la administración. Nace activa; queda sin
+     * clasificar salvo que el comando traiga tipo.
+     *
+     * @param command alta con local, nombre, tipo y aforo
+     * @param code    código definitivo de la sala
+     * @return la sala por guardar
+     */
+    public static Room register(RegisterRoomCommand command, String code) {
+        return Room.builder()
+                .siteId(command.siteId())
+                .code(code)
+                .displayName(command.displayName())
+                .roomTypeId(command.roomTypeId())
+                .capacity(command.capacity())
+                .active(true)
+                .build();
+    }
+
+    /**
      * Indica si un administrador ya asignó un tipo a la sala.
      *
      * <p>Mientras no lo esté, la sala no tiene umbrales aplicables, porque los
@@ -62,12 +82,18 @@ public class Room {
     }
 
     /**
-     * Asigna el tipo de sala. A partir de aquí le aplican los umbrales de ese
-     * tipo.
+     * Aplica la edición de la sala: el tipo (a partir de ahí le aplican los
+     * umbrales de ese tipo) y/o las personas que representa estar ocupada.
+     * Lo que el comando trae nulo no se toca.
      *
-     * @param command tipo a asignar
+     * @param command tipo y/o aforo a asignar
      */
     public void handle(ClassifyRoomCommand command) {
-        this.roomTypeId = command.roomTypeId();
+        if (command.roomTypeId() != null) {
+            this.roomTypeId = command.roomTypeId();
+        }
+        if (command.capacity() != null) {
+            this.capacity = command.capacity();
+        }
     }
 }

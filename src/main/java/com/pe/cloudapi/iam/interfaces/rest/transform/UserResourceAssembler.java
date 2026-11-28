@@ -22,6 +22,15 @@ public class UserResourceAssembler {
                 resource.displayName(), Set.of(Role.MEMBER));
     }
 
+    /**
+     * El registro público de administrador crea una cuenta {@code ADMIN}. El
+     * rol lo fija este endpoint, nunca el cuerpo de la petición.
+     */
+    public RegisterUserCommand toAdminCommand(RegisterUserResource resource) {
+        return new RegisterUserCommand(resource.email(), resource.password(),
+                resource.displayName(), Set.of(Role.ADMIN));
+    }
+
     public UserResource toResource(User user) {
         return new UserResource(user.getId(), user.getEmail(), user.getDisplayName(),
                 user.isActive(), user.getRoles().stream().map(Role::toCode).sorted().toList());

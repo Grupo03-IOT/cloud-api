@@ -52,6 +52,11 @@ public class RoomRepositoryImpl implements RoomRepository {
     }
 
     @Override
+    public List<Room> findAllBySiteId(UUID siteId) {
+        return jpa.findAllBySiteId(siteId).stream().map(mapper::toDomain).toList();
+    }
+
+    @Override
     public List<Room> findUnclassified() {
         return jpa.findUnclassified().stream().map(mapper::toDomain).toList();
     }

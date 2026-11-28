@@ -13,8 +13,9 @@ public interface ClassifyRoomUseCase {
 
     /**
      * @throws com.pe.cloudapi.shared.domain.model.errors.DomainException
-     *         {@code MONITORING_ROOM_NOT_FOUND}, {@code MONITORING_ROOM_TYPE_NOT_FOUND}
-     *         o {@code MONITORING_ROOM_TYPE_FROM_ANOTHER_SITE}
+     *         {@code MONITORING_ROOM_NOT_FOUND}, {@code MONITORING_ROOM_TYPE_NOT_FOUND},
+     *         {@code MONITORING_ROOM_TYPE_FROM_ANOTHER_SITE}, {@code MONITORING_ROOM_UPDATE_EMPTY}
+     *         o {@code MONITORING_ROOM_CAPACITY_OUT_OF_RANGE}
      */
     RoomSnapshot execute(ClassifyRoomCommand command);
 }

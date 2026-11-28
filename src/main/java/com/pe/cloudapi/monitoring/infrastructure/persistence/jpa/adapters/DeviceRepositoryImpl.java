@@ -38,6 +38,11 @@ public class DeviceRepositoryImpl implements DeviceRepository {
     }
 
     @Override
+    public Optional<Device> findById(UUID id) {
+        return jpa.findAlive(id).map(mapper::toDomain);
+    }
+
+    @Override
     public List<Device> findAllByRoomId(UUID roomId) {
         return jpa.findAllByRoomId(roomId).stream().map(mapper::toDomain).toList();
     }

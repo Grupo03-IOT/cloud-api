@@ -89,11 +89,23 @@ public class Device {
         if (lastSeen != null && command.lastSeen() != null && command.lastSeen().isBefore(lastSeen)) {
             return;
         }
-        this.roomId = command.roomId();
+        if (this.roomId == null) {
+            this.roomId = command.roomId();
+        }
         this.fwVersion = command.fwVersion();
         this.lastSeen = command.lastSeen();
         this.lastSeq = command.lastSeq();
         this.lostBatches = command.lostBatches();
+    }
+
+    /**
+     * Mueve el dispositivo a la sala que decidió el administrador. Desde aquí
+     * la ingesta respeta esta sala y deja de reescribirla.
+     *
+     * @param roomId sala destino
+     */
+    public void assignTo(UUID roomId) {
+        this.roomId = roomId;
     }
 
     /**

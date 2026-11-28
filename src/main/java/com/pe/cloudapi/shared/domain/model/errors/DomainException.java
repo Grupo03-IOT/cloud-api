@@ -1,6 +1,7 @@
 package com.pe.cloudapi.shared.domain.model.errors;
 
 import java.io.Serial;
+import java.util.Map;
 
 /**
  * Error de negocio, siempre respaldado por una entrada de catálogo.
@@ -16,6 +17,8 @@ public class DomainException extends RuntimeException {
 
     private final transient ErrorCatalog error;
 
+    private transient Map<String, Object> context = Map.of();
+
     DomainException(ErrorCatalog error, Object... args) {
         super(format(error, args));
         this.error = error;
@@ -23,6 +26,23 @@ public class DomainException extends RuntimeException {
 
     public ErrorCatalog getError() {
         return error;
+    }
+
+    /**
+     * Datos estructurados que acompañan al error, además del mensaje: lo que un
+     * cliente necesita para actuar sin parsear texto (por ejemplo, la sala a la
+     * que ya está enlazado un dispositivo).
+     *
+     * @param context pares clave-valor serializables; las claves ya en snake_case
+     * @return esta misma excepción, lista para lanzar
+     */
+    public DomainException withContext(Map<String, Object> context) {
+        this.context = context == null ? Map.of() : Map.copyOf(context);
+        return this;
+    }
+
+    public Map<String, Object> getContext() {
+        return context;
     }
 
     public String getCode() {

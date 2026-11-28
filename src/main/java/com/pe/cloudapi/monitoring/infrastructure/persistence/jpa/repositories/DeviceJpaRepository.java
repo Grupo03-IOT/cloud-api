@@ -25,6 +25,12 @@ public interface DeviceJpaRepository extends JpaRepository<DeviceEntity, UUID> {
 
     @Query("""
             SELECT d FROM DeviceEntity d
+            WHERE d.id = :id AND d.deletedAt IS NULL
+            """)
+    Optional<DeviceEntity> findAlive(UUID id);
+
+    @Query("""
+            SELECT d FROM DeviceEntity d
             WHERE d.roomId = :roomId AND d.deletedAt IS NULL
             """)
     List<DeviceEntity> findAllByRoomId(UUID roomId);

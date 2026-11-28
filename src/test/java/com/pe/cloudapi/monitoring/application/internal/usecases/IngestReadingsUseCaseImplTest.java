@@ -4,6 +4,7 @@ import com.pe.cloudapi.monitoring.domain.model.aggregates.Room;
 import com.pe.cloudapi.monitoring.domain.model.aggregates.RoomReading;
 import com.pe.cloudapi.monitoring.domain.model.aggregates.Site;
 import com.pe.cloudapi.monitoring.domain.model.commands.IngestReadingsCommand;
+import com.pe.cloudapi.monitoring.domain.model.entities.Device;
 import com.pe.cloudapi.monitoring.domain.model.valueobjects.Climate;
 import com.pe.cloudapi.monitoring.domain.ports.out.*;
 import com.pe.cloudapi.shared.domain.model.errors.DomainException;
@@ -87,5 +88,62 @@ class IngestReadingsUseCaseImplTest {
         verify(readings).save(saved.capture());
         assertEquals(readingId, saved.getValue().getId());
         assertEquals(25f, saved.getValue().getClimate().tempC());
+    }
+
+    IngestReadingsCommand commandFromDevice(String deviceCode) {
+        var device = new IngestReadingsCommand.Reading.Device(deviceCode, "0.1.0", ts, 5L, 0L);
+        var reading = new IngestReadingsCommand.Reading("sala-01", ts, 60, device,
+                null, new Climate(25f, 50f), null, null, null);
+        return new IngestReadingsCommand("site-2", List.of(reading));
+    }
+
+    @Test
+    void storesTheReadingInTheRoomAssignedToAnExistingDevice() {
+        givenSiteAndRoom();
+        UUID assignedRoom = UUID.randomUUID();
+        Device existing = Device.builder().id(UUID.randomUUID()).code("esp32-a").roomId(assignedRoom).build();
+        when(devices.findByCode("esp32-a")).thenReturn(Optional.of(existing));
+        when(readings.findByRoomIdAndTs(assignedRoom, ts)).thenReturn(Optional.empty());
+
+        useCase.execute(commandFromDevice("esp32-a"));
+
+        var saved = ArgumentCaptor.forClass(RoomReading.class);
+        verify(readings).save(saved.capture());
+        assertEquals(assignedRoom, saved.getValue().getRoomId());
+        verify(rooms, never()).findBySiteIdAndCode(any(), any());
+        var savedDevice = ArgumentCaptor.forClass(Device.class);
+        verify(devices).save(savedDevice.capture());
+        assertEquals(assignedRoom, savedDevice.getValue().getRoomId());
+    }
+
+    @Test
+    void aBrandNewDeviceBehavesAsBefore() {
+        givenSiteAndRoom();
+        when(devices.findByCode("esp32-new")).thenReturn(Optional.empty());
+        when(readings.findByRoomIdAndTs(roomId, ts)).thenReturn(Optional.empty());
+
+        useCase.execute(commandFromDevice("esp32-new"));
+
+        var saved = ArgumentCaptor.forClass(RoomReading.class);
+        verify(readings).save(saved.capture());
+        assertEquals(roomId, saved.getValue().getRoomId());
+        var savedDevice = ArgumentCaptor.forClass(Device.class);
+        verify(devices).save(savedDevice.capture());
+        assertEquals(roomId, savedDevice.getValue().getRoomId());
+        assertEquals("esp32-new", savedDevice.getValue().getCode());
+    }
+
+    @Test
+    void aDeviceStillInTheRoomOfItsCodeKeepsWorkingTheSame() {
+        givenSiteAndRoom();
+        Device existing = Device.builder().id(UUID.randomUUID()).code("esp32-a").roomId(roomId).build();
+        when(devices.findByCode("esp32-a")).thenReturn(Optional.of(existing));
+        when(readings.findByRoomIdAndTs(roomId, ts)).thenReturn(Optional.empty());
+
+        useCase.execute(commandFromDevice("esp32-a"));
+
+        var saved = ArgumentCaptor.forClass(RoomReading.class);
+        verify(readings).save(saved.capture());
+        assertEquals(roomId, saved.getValue().getRoomId());
     }
 }

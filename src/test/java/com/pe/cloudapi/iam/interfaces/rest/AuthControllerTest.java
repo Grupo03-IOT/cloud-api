@@ -23,12 +23,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(controllers = AuthController.class)
 @ContextConfiguration(classes = WebLayerTestConfiguration.class)
-@Import(AuthController.class)
+@Import({AuthController.class, com.pe.cloudapi.iam.interfaces.rest.transform.UserResourceAssembler.class})
 @DisplayName("TS7 - POST /api/v1/auth/login (sign in)")
 class AuthControllerTest extends WebLayerTestSupport {
 
     @MockitoBean
     private AuthenticateUserUseCase authenticateUser;
+
+    @MockitoBean
+    private com.pe.cloudapi.iam.application.internal.ports.in.RegisterUserUseCase registerUser;
 
     @Test
     @DisplayName("200: returns a Bearer token with its lifetime for valid credentials, without a prior token")

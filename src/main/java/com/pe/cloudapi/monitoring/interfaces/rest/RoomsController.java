@@ -1,6 +1,7 @@
 package com.pe.cloudapi.monitoring.interfaces.rest;
 
 import com.pe.cloudapi.monitoring.application.internal.ports.in.ClassifyRoomUseCase;
+import com.pe.cloudapi.monitoring.application.internal.ports.in.CreateRoomUseCase;
 import com.pe.cloudapi.monitoring.application.internal.ports.in.GetLatestReadingUseCase;
 import com.pe.cloudapi.monitoring.application.internal.ports.in.GetReadingsInRangeUseCase;
 import com.pe.cloudapi.monitoring.application.internal.ports.in.GetRoomUseCase;
@@ -9,10 +10,12 @@ import com.pe.cloudapi.monitoring.application.internal.ports.in.ListUnclassified
 import com.pe.cloudapi.monitoring.application.internal.results.RoomReadings;
 import com.pe.cloudapi.monitoring.domain.model.aggregates.Room;
 import com.pe.cloudapi.monitoring.domain.model.commands.ClassifyRoomCommand;
+import com.pe.cloudapi.monitoring.domain.model.commands.RegisterRoomCommand;
 import com.pe.cloudapi.monitoring.domain.model.queries.GetLatestReadingQuery;
 import com.pe.cloudapi.monitoring.domain.model.queries.GetReadingsInRangeQuery;
 import com.pe.cloudapi.monitoring.domain.model.queries.GetRoomQuery;
 import com.pe.cloudapi.monitoring.interfaces.rest.resources.ClassifyRoomResource;
+import com.pe.cloudapi.monitoring.interfaces.rest.resources.CreateRoomResource;
 import com.pe.cloudapi.monitoring.interfaces.rest.resources.ReadingResource;
 import com.pe.cloudapi.monitoring.interfaces.rest.resources.RoomResource;
 import com.pe.cloudapi.monitoring.interfaces.rest.transform.ReadingResourceAssemblerFromDomain;
@@ -26,6 +29,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
@@ -61,6 +65,7 @@ public class RoomsController {
     private final GetReadingsInRangeUseCase getReadingsInRangeUseCase;
     private final GetLatestReadingUseCase getLatestReadingUseCase;
     private final ClassifyRoomUseCase classifyRoomUseCase;
+    private final CreateRoomUseCase createRoomUseCase;
     private final RoomResourceAssembler roomAssembler;
     private final ReadingResourceAssemblerFromDomain readingAssembler;
 
@@ -155,10 +160,32 @@ public class RoomsController {
      * <p>Es lo que la saca de la bandeja de pendientes: hasta que se clasifica
      * no tiene umbrales aplicables.
      */
-    @PatchMapping(value = "/{roomId}", consumes = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "Assign a room type to a room")
+    /**
+     * Alta manual de una sala, sin esperar a que un dispositivo reporte.
+     */
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Register a room")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Room classified"),
+            @ApiResponse(responseCode = "201", description = "Room created"),
+            @ApiResponse(responseCode = "400", description = "Invalid body"),
+            @ApiResponse(responseCode = "404", description = "MONITORING_SITE_NOT_FOUND"),
+            @ApiResponse(responseCode = "409",
+                    description = "MONITORING_ROOM_NAME_DUPLICATED in the site")
+    })
+    @PreAuthorize("hasRole('ADMIN')")
+    public RoomResource createRoom(@Valid @RequestBody CreateRoomResource resource) {
+        return roomAssembler.toResource(createRoomUseCase.execute(new RegisterRoomCommand(
+                resource.siteId(), resource.displayName(), resource.code(),
+                resource.roomTypeId(), resource.capacity())));
+    }
+
+    @PatchMapping(value = "/{roomId}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "Assign a room type and/or the people-when-occupied of a room")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Room updated"),
+            @ApiResponse(responseCode = "400",
+                    description = "Neither room_type_id nor capacity sent, or capacity outside 1..500"),
             @ApiResponse(responseCode = "404", description = "Room or room type not found"),
             @ApiResponse(responseCode = "422",
                     description = "The room type belongs to a different site")
@@ -167,7 +194,7 @@ public class RoomsController {
     public RoomResource classifyRoom(@PathVariable UUID roomId,
                                      @Valid @RequestBody ClassifyRoomResource resource) {
         return roomAssembler.toResource(classifyRoomUseCase.execute(
-                new ClassifyRoomCommand(roomId, resource.roomTypeId())));
+                new ClassifyRoomCommand(roomId, resource.roomTypeId(), resource.capacity())));
     }
 
     private List<ReadingResource> toResources(RoomReadings result) {

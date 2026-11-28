@@ -38,6 +38,13 @@ public interface RoomJpaRepository extends JpaRepository<RoomEntity, UUID> {
             """)
     List<RoomEntity> findActiveBySiteId(UUID siteId);
 
+    @Query("""
+            SELECT r FROM RoomEntity r
+            WHERE r.siteId = :siteId AND r.deletedAt IS NULL
+            ORDER BY r.displayName ASC
+            """)
+    List<RoomEntity> findAllBySiteId(UUID siteId);
+
     /**
      * Salas dadas de alta automáticamente que nadie ha clasificado todavía.
      * Es la bandeja de trabajo del administrador en la aplicación web.

@@ -56,7 +56,31 @@ public enum MonitoringError implements ErrorCatalog {
             "'%s' is not a discomfort category: NOISE, WARM or COLD"),
 
     DISCOMFORT_COMMENT_TOO_LONG(ErrorKind.VALIDATION,
-            "The comment cannot be longer than 500 characters");
+            "The comment cannot be longer than 500 characters"),
+
+    ROOM_NAME_DUPLICATED(ErrorKind.CONFLICT,
+            "Site %s already has a room named '%s'"),
+
+    ROOM_CODE_ALREADY_USED(ErrorKind.CONFLICT,
+            "Site %s already has a room with code '%s'"),
+
+    ROOM_CODE_INVALID(ErrorKind.VALIDATION,
+            "A room code cannot be derived from '%s'; send a code"),
+
+    ROOM_CAPACITY_OUT_OF_RANGE(ErrorKind.VALIDATION,
+            "The capacity must be between 1 and 500"),
+
+    ROOM_UPDATE_EMPTY(ErrorKind.VALIDATION,
+            "Send at least one of room_type_id or capacity"),
+
+    DEVICE_NOT_FOUND(ErrorKind.NOT_FOUND,
+            "Device %s does not exist"),
+
+    DEVICE_CODE_DUPLICATED(ErrorKind.CONFLICT,
+            "A device with code '%s' already exists"),
+
+    DEVICE_ALREADY_LINKED(ErrorKind.CONFLICT,
+            "Device %s is already linked to room %s; confirm the reassignment to move it");
 
     private static final String PREFIX = "MONITORING";
 

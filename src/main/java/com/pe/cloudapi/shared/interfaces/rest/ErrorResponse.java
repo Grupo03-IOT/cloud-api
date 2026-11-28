@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Formato uniforme de error para toda la API.
@@ -26,6 +27,7 @@ import java.util.List;
  * @param message   descripción legible
  * @param path      ruta que lo produjo
  * @param errors    dónde está el problema; ausente cuando afecta a la petición entera
+ * @param details   datos estructurados del error de negocio; ausente si no los hay
  */
 @Schema(description = "Error response")
 public record ErrorResponse(
@@ -44,7 +46,11 @@ public record ErrorResponse(
 
         @Schema(description = "Dónde está el problema, cuando se sabe señalarlo. "
                 + "Ausente si el error afecta a la petición entera")
-        List<ErrorDetail> errors
+        List<ErrorDetail> errors,
+
+        @Schema(description = "Datos estructurados que acompañan al error, cuando el cliente "
+                + "los necesita para actuar. Ausente si no los hay")
+        Map<String, Object> details
 ) {
 
     /**
@@ -110,16 +116,35 @@ public record ErrorResponse(
         return build(status, code, message, request, errors);
     }
 
+    /**
+     * Error de negocio que además trae datos estructurados para el cliente.
+     */
+    public static ResponseEntity<ErrorResponse> withContext(HttpStatus status, String code,
+                                                            String message,
+                                                            HttpServletRequest request,
+                                                            Map<String, Object> context) {
+        return build(status, code, message, request, List.of(), context);
+    }
+
     private static ResponseEntity<ErrorResponse> build(HttpStatus status, String code,
                                                        String message,
                                                        HttpServletRequest request,
                                                        List<ErrorDetail> errors) {
+        return build(status, code, message, request, errors, null);
+    }
+
+    private static ResponseEntity<ErrorResponse> build(HttpStatus status, String code,
+                                                       String message,
+                                                       HttpServletRequest request,
+                                                       List<ErrorDetail> errors,
+                                                       Map<String, Object> context) {
         return ResponseEntity.status(status).body(new ErrorResponse(
                 OffsetDateTime.now(ZoneOffset.UTC),
                 status.value(),
                 code,
                 message,
                 request.getRequestURI(),
-                errors == null || errors.isEmpty() ? null : errors));
+                errors == null || errors.isEmpty() ? null : errors,
+                context == null || context.isEmpty() ? null : context));
     }
 }

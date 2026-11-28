@@ -26,7 +26,7 @@ import java.util.UUID;
 /**
  * Guardar el lote de lecturas que sube el Edge.
  *
- * <p>Tres responsabilidades que no son evidentes leyendo el controlador:
+ * <p>Cuatro responsabilidades que no son evidentes leyendo el controlador:
  *
  * <ol>
  *   <li><strong>Actualizar por sala y minuto.</strong> El Edge reintenta y
@@ -37,6 +37,10 @@ import java.util.UUID;
  *       alta la primera vez que aparecen; el local debe existir.</li>
  *   <li><strong>Reflejar el estado del dispositivo,</strong> sin recalcular sus
  *       contadores: el cloud no ve la secuencia completa de lotes.</li>
+ *   <li><strong>Respetar la sala del dispositivo.</strong> Si el dispositivo ya
+ *       existe con sala asignada (alta automática previa o decisión del
+ *       administrador), la lectura se guarda en esa sala y la ingesta no la
+ *       reescribe.</li>
  * </ol>
  */
 @Slf4j
@@ -58,8 +62,14 @@ public class IngestReadingsUseCaseImpl implements IngestReadingsUseCase {
         int updated = 0;
 
         for (IngestReadingsCommand.Reading reading : command.readings()) {
-            UUID roomId = resolveRoom(siteId, reading.roomCode());
-            syncDevice(reading.device(), roomId);
+            Device known = findDevice(reading.device());
+            // Si el administrador ya ubicó al dispositivo, esa sala manda: la
+            // lectura se guarda en ella y la ingesta no la reescribe. Un
+            // dispositivo nuevo sigue el camino de siempre, por el código de sala.
+            UUID roomId = known != null && known.getRoomId() != null
+                    ? known.getRoomId()
+                    : resolveRoom(siteId, reading.roomCode());
+            syncDevice(reading.device(), known, roomId);
 
             var existing = readings.findByRoomIdAndTs(roomId, reading.ts());
             RoomReading replacement = new RoomReading(reading.toRecordCommand(roomId));
@@ -117,10 +127,23 @@ public class IngestReadingsUseCaseImpl implements IngestReadingsUseCase {
     }
 
     /**
+     * El dispositivo ya registrado que declara la lectura, o nulo si no declara
+     * ninguno o es la primera vez que aparece.
+     */
+    private Device findDevice(IngestReadingsCommand.Reading.Device input) {
+        if (input == null || input.code() == null || input.code().isBlank()) {
+            return null;
+        }
+        return devices.findByCode(input.code()).orElse(null);
+    }
+
+    /**
      * Refleja el estado del dispositivo que reporta por la sala. No hace nada
      * si la lectura no lo declara.
+     *
+     * @param known el dispositivo ya registrado, o nulo si es nuevo
      */
-    private void syncDevice(IngestReadingsCommand.Reading.Device input, UUID roomId) {
+    private void syncDevice(IngestReadingsCommand.Reading.Device input, Device known, UUID roomId) {
         if (input == null || input.code() == null || input.code().isBlank()) {
             return;
         }
@@ -132,12 +155,13 @@ public class IngestReadingsUseCaseImpl implements IngestReadingsUseCase {
                 input.lastSeq(),
                 input.lostBatches() == null ? 0L : input.lostBatches());
 
-        Device device = devices.findByCode(command.code())
-                .orElseGet(() -> {
-                    log.info("Dispositivo desconocido '{}': alta automática", command.code());
-                    return new Device(new RegisterDeviceCommand(command.code(), roomId));
-                });
+        Device device = known != null ? known : newDevice(command, roomId);
         device.handle(command);
         devices.save(device);
+    }
+
+    private Device newDevice(SyncDeviceStateCommand command, UUID roomId) {
+        log.info("Dispositivo desconocido '{}': alta automática", command.code());
+        return new Device(new RegisterDeviceCommand(command.code(), roomId));
     }
 }

@@ -18,6 +18,8 @@ public interface DeviceRepository {
 
     List<Device> findAllByRoomId(UUID roomId);
 
+    Optional<Device> findById(UUID id);
+
     /** Ordenados por código. */
     List<Device> findAll();
 

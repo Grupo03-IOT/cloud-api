@@ -14,7 +14,12 @@ public enum ThresholdMetric {
     L10,
     PPD,
     OCCUPIED_PCT,
-    TEMP_C;
+    TEMP_C,
+    /**
+     * Humedad relativa en %. El umbral marca el límite superior: por encima de
+     * la advertencia la sala está húmeda y por encima del crítico, muy húmeda.
+     */
+    RH_PCT;
 
     /**
      * Representación persistida, en minúsculas.

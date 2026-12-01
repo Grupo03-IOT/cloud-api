@@ -56,7 +56,8 @@ public class ThresholdsController {
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Threshold stored"),
             @ApiResponse(responseCode = "400",
-                    description = "Unknown metric, or warning value not below the critical one")
+                    description = "Unknown metric (laeq, l10, ppd, occupied_pct, temp_c, rh_pct), "
+                            + "or warning value not below the critical one")
     })
     @PreAuthorize("hasRole('ADMIN')")
     public ThresholdResource configure(@PathVariable UUID roomTypeId,

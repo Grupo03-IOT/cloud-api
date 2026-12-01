@@ -28,7 +28,10 @@ public class ExternalMonitoringService implements RoomProfileProvider, RoomDirec
 
     @Override
     public List<RoomProfile> rooms() {
+        // Un Edge con credencial atada solo recibe las salas de su local.
+        var site = monitoring.credentialSiteId();
         return monitoring.rooms().stream()
+                .filter(snapshot -> site.map(id -> id.equals(snapshot.room().getSiteId())).orElse(true))
                 .map(snapshot -> new RoomProfile(
                         snapshot.room().getCode(),
                         snapshot.room().getRoomTypeId()))

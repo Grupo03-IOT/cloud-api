@@ -37,7 +37,15 @@ public enum IamError implements ErrorCatalog {
             "The credential '%s' is revoked"),
 
     UNKNOWN_SCOPE(ErrorKind.VALIDATION,
-            "'%s' is not a scope this API grants");
+            "'%s' is not a scope this API grants"),
+    CURRENT_PASSWORD_INCORRECT(ErrorKind.VALIDATION,
+            "The current password is not correct"),
+    NOT_ALLOWED(ErrorKind.FORBIDDEN,
+            "This account cannot manage user %s"),
+    CREDENTIAL_SITE_REQUIRED(ErrorKind.VALIDATION,
+            "Choose the site this credential sends data for"),
+    SITE_NOT_ALLOWED(ErrorKind.FORBIDDEN,
+            "The site '%s' does not exist or is not administered by this account");
 
     private static final String PREFIX = "IAM";
 

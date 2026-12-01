@@ -1,5 +1,16 @@
 package com.pe.cloudapi.iam.interfaces.rest;
 
+import com.pe.cloudapi.iam.application.internal.ports.in.ManageProfileUseCase;
+import com.pe.cloudapi.iam.domain.model.errors.IamError;
+import com.pe.cloudapi.iam.interfaces.rest.resources.ChangePasswordResource;
+import com.pe.cloudapi.iam.interfaces.rest.resources.UpdateProfileResource;
+import com.pe.cloudapi.monitoring.interfaces.acl.MonitoringContextFacade;
+import com.pe.cloudapi.shared.interfaces.rest.AuthenticatedUser;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+
 import com.pe.cloudapi.iam.application.internal.ports.in.ListUsersUseCase;
 import com.pe.cloudapi.iam.application.internal.ports.in.RegisterUserUseCase;
 import com.pe.cloudapi.iam.application.internal.ports.in.SetUserActiveUseCase;
@@ -39,6 +50,8 @@ public class UsersController {
     private final ListUsersUseCase listUsers;
     private final SetUserActiveUseCase setUserActive;
     private final UserResourceAssembler assembler;
+    private final ManageProfileUseCase manageProfile;
+    private final MonitoringContextFacade monitoring;
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
@@ -60,7 +73,11 @@ public class UsersController {
     })
     @PreAuthorize("hasRole('ADMIN')")
     public List<UserResource> list() {
-        return listUsers.execute().stream().map(assembler::toResource).toList();
+        // Administrador de coworking: solo las personas de sus coworkings.
+        var visible = monitoring.visibleUserIds();
+        return listUsers.execute().stream()
+                .filter(user -> visible.map(ids -> ids.contains(user.getId())).orElse(true))
+                .map(assembler::toResource).toList();
     }
 
     @PatchMapping(value = "/{userId}", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -74,6 +91,36 @@ public class UsersController {
     })
     @PreAuthorize("hasRole('ADMIN')")
     public UserResource updateStatus(@PathVariable UUID userId, @Valid @RequestBody UpdateUserStatusResource resource) {
+        if (!monitoring.canManageMember(userId)) {
+            throw IamError.NOT_ALLOWED.with(userId);
+        }
         return assembler.toResource(setUserActive.execute(userId, resource.active()));
+    }
+
+    @GetMapping("/me")
+    @Operation(summary = "The signed-in account")
+    @PreAuthorize("isAuthenticated()")
+    public UserResource me(@AuthenticationPrincipal Jwt jwt) {
+        return assembler.toResource(manageProfile.get(AuthenticatedUser.idOf(jwt)));
+    }
+
+    @PatchMapping(value = "/me", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "Change the name of the signed-in account",
+            description = "The name inside the current token changes on the next sign-in.")
+    @PreAuthorize("isAuthenticated()")
+    public UserResource updateMe(@AuthenticationPrincipal Jwt jwt,
+                                 @Valid @RequestBody UpdateProfileResource resource) {
+        return assembler.toResource(manageProfile.rename(AuthenticatedUser.idOf(jwt), resource.displayName()));
+    }
+
+    @PostMapping(value = "/me/password", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Change the password of the signed-in account",
+            description = "Requires the current password: 400 IAM_CURRENT_PASSWORD_INCORRECT otherwise.")
+    @PreAuthorize("isAuthenticated()")
+    public void changePassword(@AuthenticationPrincipal Jwt jwt,
+                               @Valid @RequestBody ChangePasswordResource resource) {
+        manageProfile.changePassword(AuthenticatedUser.idOf(jwt),
+                resource.currentPassword(), resource.newPassword());
     }
 }

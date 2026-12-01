@@ -1,5 +1,9 @@
 package com.pe.cloudapi.monitoring.interfaces.rest;
 
+import com.pe.cloudapi.monitoring.application.internal.access.CredentialSite;
+
+import com.pe.cloudapi.monitoring.application.internal.access.SiteAccess;
+
 import com.pe.cloudapi.monitoring.application.internal.ports.in.ListGatewaysUseCase;
 import com.pe.cloudapi.monitoring.application.internal.ports.in.RecordHeartbeatUseCase;
 import com.pe.cloudapi.monitoring.interfaces.rest.resources.GatewayResource;
@@ -39,6 +43,7 @@ public class EdgesController {
     private final RecordHeartbeatUseCase recordHeartbeatUseCase;
     private final ListGatewaysUseCase listGatewaysUseCase;
     private final GatewayResourceAssembler assembler;
+    private final SiteAccess siteAccess;
 
     @PostMapping(value = "/heartbeat", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -55,7 +60,8 @@ public class EdgesController {
     })
     @PreAuthorize("hasAuthority('SCOPE_edges:heartbeat')")
     public void heartbeat(@Valid @RequestBody HeartbeatResource resource) {
-        recordHeartbeatUseCase.execute(resource.code(), resource.siteCode(), resource.version(),
+        recordHeartbeatUseCase.execute(resource.code(),
+                CredentialSite.effectiveSiteCode(resource.siteCode()), resource.version(),
                 resource.pendingUpload(), resource.rooms());
     }
 
@@ -69,6 +75,7 @@ public class EdgesController {
     @PreAuthorize("hasRole('ADMIN')")
     public List<GatewayResource> list() {
         return listGatewaysUseCase.execute().stream()
+                .filter(snapshot -> siteAccess.canSeeSite(snapshot.gateway().getSiteId()))
                 .map(assembler::toResource)
                 .toList();
     }

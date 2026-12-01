@@ -111,6 +111,22 @@ class AuthenticateUserUseCaseImplTest {
         assertThat(isActive.execute(UUID.randomUUID())).isFalse();
     }
 
+    @Test
+    @DisplayName("the configured platform administrator gets PLATFORM_ADMIN and ADMIN when signing in")
+    void platformAdminGetsItsRoleOnSignIn() {
+        org.springframework.test.util.ReflectionTestUtils.setField(signIn, "platformAdminEmails",
+                java.util.List.of("ana@comfort.pe"));
+        when(users.findByEmail("ana@comfort.pe")).thenReturn(Optional.of(member(true)));
+        when(hasher.matches("right", "hash")).thenReturn(true);
+        when(users.save(any())).thenAnswer(call -> call.getArgument(0));
+        when(tokens.issueFor(any())).thenReturn(new IssuedToken("jwt", 3600));
+
+        signIn.execute("ana@comfort.pe", "right");
+
+        verify(users).save(org.mockito.ArgumentMatchers.argThat(user ->
+                user.hasRole(Role.PLATFORM_ADMIN) && user.hasRole(Role.ADMIN)));
+    }
+
     private static User member(boolean active) {
         return User.builder().id(UUID.randomUUID()).email("ana@comfort.pe").passwordHash("hash")
                 .displayName("Ana").active(active).roles(Set.of(Role.MEMBER)).build();

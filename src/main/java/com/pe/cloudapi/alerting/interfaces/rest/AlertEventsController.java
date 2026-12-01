@@ -1,5 +1,7 @@
 package com.pe.cloudapi.alerting.interfaces.rest;
 
+import com.pe.cloudapi.monitoring.interfaces.acl.MonitoringContextFacade;
+
 import com.pe.cloudapi.alerting.application.internal.ports.in.RecordAlertEventsUseCase;
 import com.pe.cloudapi.alerting.interfaces.rest.resources.AcceptedAlertEventsResource;
 import com.pe.cloudapi.alerting.interfaces.rest.resources.AlertEventBatchResource;
@@ -32,6 +34,7 @@ public class AlertEventsController {
 
     private final RecordAlertEventsUseCase recordAlertEvents;
     private final AlertResourceAssembler assembler;
+    private final MonitoringContextFacade monitoring;
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
@@ -53,6 +56,7 @@ public class AlertEventsController {
     })
     @PreAuthorize("hasAuthority('SCOPE_alerts:write')")
     public AcceptedAlertEventsResource record(@Valid @RequestBody AlertEventBatchResource batch) {
-        return new AcceptedAlertEventsResource(recordAlertEvents.execute(assembler.toCommands(batch)));
+        var scoped = new AlertEventBatchResource(monitoring.effectiveSiteCode(batch.siteCode()), batch.events());
+        return new AcceptedAlertEventsResource(recordAlertEvents.execute(assembler.toCommands(scoped)));
     }
 }

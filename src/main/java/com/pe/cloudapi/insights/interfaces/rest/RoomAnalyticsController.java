@@ -1,5 +1,7 @@
 package com.pe.cloudapi.insights.interfaces.rest;
 
+import com.pe.cloudapi.monitoring.interfaces.acl.MonitoringContextFacade;
+
 import com.pe.cloudapi.insights.application.internal.ports.in.AnalyzeRoomUseCase;
 import com.pe.cloudapi.insights.application.internal.ports.in.ProfileRoomHourlyUseCase;
 import com.pe.cloudapi.insights.domain.model.queries.AnalyzeRoomQuery;
@@ -43,6 +45,7 @@ public class RoomAnalyticsController {
     private final AnalyzeRoomUseCase analyzeRoomUseCase;
     private final ProfileRoomHourlyUseCase profileRoomHourlyUseCase;
     private final RoomAnalyticsResourceAssembler assembler;
+    private final MonitoringContextFacade monitoring;
 
     @GetMapping("/{roomId}")
     @Operation(
@@ -62,6 +65,7 @@ public class RoomAnalyticsController {
             @PathVariable UUID roomId,
             @Parameter(description = PERIOD_DESCRIPTION, required = true, example = "2026-10")
             @RequestParam String period) {
+        monitoring.requireRoom(roomId);
         return assembler.toResource(
                 analyzeRoomUseCase.execute(new AnalyzeRoomQuery(roomId, Period.parse(period))));
     }
@@ -82,6 +86,7 @@ public class RoomAnalyticsController {
             @PathVariable UUID roomId,
             @Parameter(description = PERIOD_DESCRIPTION, required = true, example = "2026-10")
             @RequestParam String period) {
+        monitoring.requireRoom(roomId);
         return assembler.toResource(
                 profileRoomHourlyUseCase.execute(new ProfileRoomHourlyQuery(roomId, Period.parse(period))));
     }

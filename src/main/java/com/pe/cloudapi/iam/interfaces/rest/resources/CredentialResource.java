@@ -12,4 +12,4 @@ import java.util.UUID;
  */
 @Schema(description = "Machine credential")
 public record CredentialResource(UUID id, String code, Boolean active,
-                                 List<String> scopes, String apiKey) {}
+                                 List<String> scopes, String apiKey, String siteCode) {}

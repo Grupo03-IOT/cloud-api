@@ -27,12 +27,19 @@ public class ApiCredential {
     private final String tokenHash;
     @Setter private boolean active;
     @Setter private Set<Scope> scopes;
+    /** Local al que envía datos; null en las credenciales anteriores, sin atar. */
+    private final String siteCode;
 
     public ApiCredential(String code, String tokenHash, Set<Scope> scopes) {
+        this(code, tokenHash, scopes, null);
+    }
+
+    public ApiCredential(String code, String tokenHash, Set<Scope> scopes, String siteCode) {
         this.id = null;
         this.code = code;
         this.tokenHash = tokenHash;
         this.scopes = scopes;
+        this.siteCode = siteCode;
         this.active = true;
     }
 

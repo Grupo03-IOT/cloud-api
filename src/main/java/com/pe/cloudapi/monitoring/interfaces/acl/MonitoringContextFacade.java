@@ -57,4 +57,42 @@ public interface MonitoringContextFacade {
      *         de local si no se puede determinar
      */
     UUID roomIdByCode(String siteCode, String roomCode);
+
+    // ---- Acceso por coworking (ver SiteAccess) ----
+
+    /** Vacío si la petición ve todas las salas; si no, las de sus coworkings. */
+    java.util.Optional<java.util.Set<UUID>> visibleRoomIds();
+
+    /** 404 si la sala existe pero pertenece a un coworking que la petición no ve. */
+    void requireRoom(UUID roomId);
+
+    /** 404 si el local existe pero la petición no lo ve. */
+    void requireSite(UUID siteId);
+
+    /** 404 si el tipo de sala es de un local que la petición no ve. */
+    void requireRoomType(UUID roomTypeId);
+
+    /**
+     * Vacío si la petición ve a todas las cuentas (plataforma); si no, los
+     * administradores y miembros de sus coworkings.
+     */
+    java.util.Optional<java.util.Set<UUID>> visibleUserIds();
+
+    /** Si la petición puede activar o desactivar a ese miembro. */
+    boolean canManageMember(UUID userId);
+
+    /** Vacío si la petición ve todos los locales; si no, los códigos que ve. */
+    java.util.Optional<java.util.Set<String>> visibleSiteCodes();
+
+    /** Si existe un local con ese código que la petición puede ver. */
+    boolean canUseSiteCode(String siteCode);
+
+    /** El código del local de la credencial de Edge de la petición, si está atada. */
+    java.util.Optional<String> credentialSiteCode();
+
+    /** El id del local de la credencial de Edge de la petición, si está atada. */
+    java.util.Optional<UUID> credentialSiteId();
+
+    /** El local con el que trabaja el Edge: el de su credencial atada, o el que pide. */
+    String effectiveSiteCode(String requested);
 }

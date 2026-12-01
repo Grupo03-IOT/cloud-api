@@ -1,6 +1,10 @@
 package com.pe.cloudapi.monitoring.domain.ports.out;
 
+import com.pe.cloudapi.monitoring.domain.model.valueobjects.RoomMembership;
+
 import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -31,4 +35,19 @@ public interface SiteAccessRepository {
 
     /** Miembros (no administradores) de esos locales. */
     Set<UUID> membersOfSites(Collection<UUID> siteIds);
+
+    /** La sala que ocupa la cuenta, si ocupa alguna que siga activa. */
+    Optional<RoomMembership> roomJoinedBy(UUID userId);
+
+    /**
+     * Pone a la cuenta en la sala y la deja como miembro solo del coworking de esa sala:
+     * un miembro ocupa una sala a la vez, así que deja la anterior y su coworking.
+     */
+    void joinRoom(UUID siteId, UUID roomId, UUID userId);
+
+    /** Saca a la cuenta de su sala y del coworking de esa sala. Si no ocupaba ninguna, no hace nada. */
+    void leaveRoom(UUID userId);
+
+    /** Qué sala ocupa cada miembro de esos locales. */
+    List<RoomMembership> roomMembersOfSites(Collection<UUID> siteIds);
 }

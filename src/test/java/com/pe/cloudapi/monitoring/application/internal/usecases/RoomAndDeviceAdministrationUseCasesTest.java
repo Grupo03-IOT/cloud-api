@@ -49,6 +49,7 @@ class RoomAndDeviceAdministrationUseCasesTest {
     final RegisterDeviceUseCaseImpl registerDevice = new RegisterDeviceUseCaseImpl(devices, rooms);
     final AssignDeviceRoomUseCaseImpl assignDevice = new AssignDeviceRoomUseCaseImpl(devices, rooms);
     final ListDevicesUseCaseImpl listDevices = new ListDevicesUseCaseImpl(devices, sites, rooms);
+    final DeleteRoomUseCaseImpl deleteRoom = new DeleteRoomUseCaseImpl(rooms, devices);
 
     void givenSite() {
         when(sites.findById(siteId)).thenReturn(Optional.of(Site.builder().id(siteId).build()));
@@ -281,5 +282,31 @@ class RoomAndDeviceAdministrationUseCasesTest {
         when(sites.findById(unknown)).thenReturn(Optional.empty());
         assertEquals("MONITORING_SITE_NOT_FOUND", assertThrows(DomainException.class,
                 () -> listDevices.execute(new ListDevicesQuery(null, unknown))).getCode());
+    }
+
+    @Test
+    @DisplayName("deleting a room soft-deletes it together with its devices")
+    void deleteRoomUnassignsDevices() {
+        UUID roomId = UUID.randomUUID();
+        com.pe.cloudapi.monitoring.domain.model.entities.Device device =
+                com.pe.cloudapi.monitoring.domain.model.entities.Device.builder()
+                        .id(UUID.randomUUID()).code("esp32-sala-01").roomId(roomId).build();
+        when(rooms.findById(roomId)).thenReturn(java.util.Optional.of(
+                com.pe.cloudapi.monitoring.domain.model.aggregates.Room.builder().id(roomId).code("sala-01").build()));
+        when(devices.findAllByRoomId(roomId)).thenReturn(java.util.List.of(device));
+
+        deleteRoom.execute(roomId);
+
+        verify(devices).delete(device.getId());
+        verify(rooms).delete(roomId);
+    }
+
+    @Test
+    @DisplayName("deleting a room that does not exist answers MONITORING_ROOM_NOT_FOUND")
+    void deleteUnknownRoom() {
+        UUID roomId = UUID.randomUUID();
+        when(rooms.findById(roomId)).thenReturn(java.util.Optional.empty());
+        assertThrows(com.pe.cloudapi.shared.domain.model.errors.DomainException.class, () -> deleteRoom.execute(roomId));
+        verify(rooms, never()).delete(any());
     }
 }

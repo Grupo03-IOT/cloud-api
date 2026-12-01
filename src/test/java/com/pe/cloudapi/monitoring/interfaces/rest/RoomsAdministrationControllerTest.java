@@ -46,6 +46,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class RoomsAdministrationControllerTest extends WebLayerTestSupport {
 
     @MockitoBean private ListRoomsUseCase listRooms;
+    @MockitoBean private com.pe.cloudapi.monitoring.application.internal.ports.in.DeleteRoomUseCase deleteRoom;
     @MockitoBean private ListUnclassifiedRoomsUseCase listUnclassified;
     @MockitoBean private GetRoomUseCase getRoom;
     @MockitoBean private GetReadingsInRangeUseCase getReadings;
@@ -199,5 +200,17 @@ class RoomsAdministrationControllerTest extends WebLayerTestSupport {
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("MONITORING_ROOM_UPDATE_EMPTY"));
+    }
+
+    @Test
+    @DisplayName("DELETE 204: an administrator deletes a room; a MEMBER gets 403")
+    void deleteRoom() throws Exception {
+        UUID roomId = UUID.randomUUID();
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/v1/rooms/" + roomId).with(admin()))
+                .andExpect(status().isNoContent());
+        verify(deleteRoom).execute(roomId);
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/v1/rooms/" + UUID.randomUUID()).with(member()))
+                .andExpect(status().isForbidden());
     }
 }

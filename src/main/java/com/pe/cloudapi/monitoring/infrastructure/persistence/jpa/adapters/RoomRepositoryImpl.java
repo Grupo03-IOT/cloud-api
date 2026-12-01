@@ -33,7 +33,8 @@ public class RoomRepositoryImpl implements RoomRepository {
 
     @Override
     public Optional<Room> findById(UUID id) {
-        return jpa.findById(id).map(mapper::toDomain);
+        // Una sala borrada no se encuentra: responde como inexistente.
+        return jpa.findById(id).filter(entity -> !entity.isDeleted()).map(mapper::toDomain);
     }
 
     @Override
@@ -59,5 +60,13 @@ public class RoomRepositoryImpl implements RoomRepository {
     @Override
     public List<Room> findUnclassified() {
         return jpa.findUnclassified().stream().map(mapper::toDomain).toList();
+    }
+
+    @Override
+    public void delete(UUID id) {
+        jpa.findById(id).filter(entity -> !entity.isDeleted()).ifPresent(entity -> {
+            entity.markAsDeleted();
+            jpa.save(entity);
+        });
     }
 }

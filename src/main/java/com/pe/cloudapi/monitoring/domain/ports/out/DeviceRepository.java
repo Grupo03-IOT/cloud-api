@@ -18,6 +18,9 @@ public interface DeviceRepository {
 
     List<Device> findAllByRoomId(UUID roomId);
 
+    /** Borrado lógico: el código queda libre para registrarlo otra vez. */
+    void delete(UUID id);
+
     Optional<Device> findById(UUID id);
 
     /** Ordenados por código. */

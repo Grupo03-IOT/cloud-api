@@ -2,6 +2,9 @@ package com.pe.cloudapi.monitoring.interfaces.rest;
 
 import com.pe.cloudapi.monitoring.application.internal.access.SiteAccess;
 import com.pe.cloudapi.monitoring.application.internal.ports.in.ClassifyRoomUseCase;
+import com.pe.cloudapi.monitoring.application.internal.ports.in.DeleteRoomUseCase;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import com.pe.cloudapi.monitoring.application.internal.ports.in.CreateRoomUseCase;
 import com.pe.cloudapi.monitoring.application.internal.ports.in.GetLatestReadingUseCase;
 import com.pe.cloudapi.monitoring.application.internal.ports.in.GetReadingsInRangeUseCase;
@@ -69,6 +72,7 @@ public class RoomsController {
     private final CreateRoomUseCase createRoomUseCase;
     private final RoomResourceAssembler roomAssembler;
     private final SiteAccess siteAccess;
+    private final DeleteRoomUseCase deleteRoomUseCase;
     private final ReadingResourceAssemblerFromDomain readingAssembler;
 
     /**
@@ -206,6 +210,21 @@ public class RoomsController {
         siteAccess.requireRoomType(resource.roomTypeId());
         return roomAssembler.toResource(classifyRoomUseCase.execute(
                 new ClassifyRoomCommand(roomId, resource.roomTypeId(), resource.capacity())));
+    }
+
+    @DeleteMapping("/{roomId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Delete a room",
+            description = """
+                    Soft delete: the room is no longer listed or readable, but its                     readings, alerts and reports are kept. Its devices are deleted                     with it, so their codes can be registered in another room. If an                     Edge keeps reporting, room and device are registered again automatically.""")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Room deleted"),
+            @ApiResponse(responseCode = "404", description = "MONITORING_ROOM_NOT_FOUND")
+    })
+    @PreAuthorize("hasRole('ADMIN')")
+    public void deleteRoom(@PathVariable UUID roomId) {
+        siteAccess.requireRoom(roomId);
+        deleteRoomUseCase.execute(roomId);
     }
 
     private List<ReadingResource> toResources(RoomReadings result) {

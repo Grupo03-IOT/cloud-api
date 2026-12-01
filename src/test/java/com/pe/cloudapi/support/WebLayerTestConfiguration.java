@@ -88,6 +88,11 @@ public class WebLayerTestConfiguration {
     }
 
     @Bean
+    com.pe.cloudapi.monitoring.application.internal.ports.in.DeleteRoomUseCase deleteRoomUseCase() {
+        return Mockito.mock(com.pe.cloudapi.monitoring.application.internal.ports.in.DeleteRoomUseCase.class);
+    }
+
+    @Bean
     ManageProfileUseCase manageProfileUseCase() {
         return Mockito.mock(ManageProfileUseCase.class);
     }

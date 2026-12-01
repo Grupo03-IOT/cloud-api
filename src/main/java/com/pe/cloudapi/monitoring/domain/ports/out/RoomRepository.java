@@ -31,4 +31,7 @@ public interface RoomRepository {
      * Salas dadas de alta automáticamente que nadie ha clasificado todavía.
      */
     List<Room> findUnclassified();
+
+    /** Borrado lógico: la sala deja de encontrarse, su historial se conserva. */
+    void delete(java.util.UUID id);
 }

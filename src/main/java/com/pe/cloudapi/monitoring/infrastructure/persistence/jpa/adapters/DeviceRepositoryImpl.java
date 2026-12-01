@@ -56,4 +56,12 @@ public class DeviceRepositoryImpl implements DeviceRepository {
     public List<Device> findSilentSince(OffsetDateTime since) {
         return jpa.findSilentSince(since).stream().map(mapper::toDomain).toList();
     }
+
+    @Override
+    public void delete(UUID id) {
+        jpa.findAlive(id).ifPresent(entity -> {
+            entity.markAsDeleted();
+            jpa.save(entity);
+        });
+    }
 }

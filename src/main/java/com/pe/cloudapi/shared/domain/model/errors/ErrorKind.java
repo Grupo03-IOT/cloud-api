@@ -13,6 +13,8 @@ public enum ErrorKind {
 
     /** Quien llama no está identificado, o su identidad ya no vale. */
     UNAUTHENTICATED,
+    /** Autenticado, pero sin permiso sobre ese recurso. */
+    FORBIDDEN,
 
     NOT_FOUND,
 

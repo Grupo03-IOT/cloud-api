@@ -23,13 +23,13 @@ public class CreateApiCredentialUseCaseImpl implements CreateApiCredentialUseCas
     private final ApiKeyHasher hasher;
 
     @Override
-    public CreatedCredential execute(String code, Set<Scope> scopes) {
+    public CreatedCredential execute(String code, Set<Scope> scopes, String siteCode) {
         if (credentials.existsByCode(code)) {
             throw IamError.CREDENTIAL_CODE_ALREADY_USED.with(code);
         }
         String apiKey = hasher.generate();
         ApiCredential saved = credentials.save(
-                new ApiCredential(code, hasher.hash(apiKey), scopes));
+                new ApiCredential(code, hasher.hash(apiKey), scopes, siteCode));
 
         return new CreatedCredential(saved, apiKey);
     }

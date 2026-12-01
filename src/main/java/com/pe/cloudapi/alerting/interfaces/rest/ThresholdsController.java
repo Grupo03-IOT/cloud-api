@@ -1,5 +1,7 @@
 package com.pe.cloudapi.alerting.interfaces.rest;
 
+import com.pe.cloudapi.monitoring.interfaces.acl.MonitoringContextFacade;
+
 import com.pe.cloudapi.alerting.application.internal.ports.in.ConfigureThresholdUseCase;
 import com.pe.cloudapi.alerting.application.internal.ports.in.ListThresholdsUseCase;
 import com.pe.cloudapi.alerting.domain.model.queries.ListThresholdsQuery;
@@ -40,6 +42,7 @@ public class ThresholdsController {
     private final ConfigureThresholdUseCase configureThresholdUseCase;
     private final ListThresholdsUseCase listThresholdsUseCase;
     private final ThresholdResourceAssembler assembler;
+    private final MonitoringContextFacade monitoring;
 
     /**
      * Fija el umbral de una métrica.
@@ -59,6 +62,7 @@ public class ThresholdsController {
     public ThresholdResource configure(@PathVariable UUID roomTypeId,
                                        @PathVariable String metric,
                                        @Valid @RequestBody ConfigureThresholdResource resource) {
+        monitoring.requireRoomType(roomTypeId);
         return assembler.toResource(configureThresholdUseCase.execute(
                 assembler.toCommand(roomTypeId, metric, resource)));
     }
@@ -67,6 +71,7 @@ public class ThresholdsController {
     @Operation(summary = "List the enabled thresholds of a room type")
     @PreAuthorize("hasAnyRole('ADMIN', 'MEMBER')")
     public List<ThresholdResource> list(@PathVariable UUID roomTypeId) {
+        monitoring.requireRoomType(roomTypeId);
         return listThresholdsUseCase.execute(new ListThresholdsQuery(roomTypeId))
                 .stream().map(assembler::toResource).toList();
     }

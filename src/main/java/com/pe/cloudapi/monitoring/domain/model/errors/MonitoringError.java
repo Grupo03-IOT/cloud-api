@@ -80,7 +80,10 @@ public enum MonitoringError implements ErrorCatalog {
             "A device with code '%s' already exists"),
 
     DEVICE_ALREADY_LINKED(ErrorKind.CONFLICT,
-            "Device %s is already linked to room %s; confirm the reassignment to move it");
+            "Device %s is already linked to room %s; confirm the reassignment to move it"),
+
+    CREDENTIAL_SITE_MISMATCH(ErrorKind.FORBIDDEN,
+            "This credential cannot send data for site '%s'");
 
     private static final String PREFIX = "MONITORING";
 

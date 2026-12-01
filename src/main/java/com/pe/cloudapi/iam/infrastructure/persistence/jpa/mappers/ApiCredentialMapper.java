@@ -21,6 +21,7 @@ public class ApiCredentialMapper {
                 .code(entity.getCode())
                 .tokenHash(entity.getTokenHash())
                 .active(Boolean.TRUE.equals(entity.getActive()))
+                .siteCode(entity.getSiteCode())
                 .scopes(entity.getScopes().stream().map(Scope::fromCode)
                         .collect(Collectors.toCollection(HashSet::new)))
                 .build();
@@ -30,6 +31,7 @@ public class ApiCredentialMapper {
         entity.setCode(domain.getCode());
         entity.setTokenHash(domain.getTokenHash());
         entity.setActive(domain.isActive());
+        entity.setSiteCode(domain.getSiteCode());
         entity.setScopes(domain.getScopes().stream().map(Scope::toCode)
                 .collect(Collectors.toCollection(HashSet::new)));
         return entity;

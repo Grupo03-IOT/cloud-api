@@ -41,9 +41,13 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
 
         apiKeyOf(request).flatMap(authenticateApiKey::execute).ifPresent(credential -> {
-            var authorities = credential.getScopes().stream()
+            var authorities = new java.util.ArrayList<SimpleGrantedAuthority>(credential.getScopes().stream()
                     .map(scope -> new SimpleGrantedAuthority("SCOPE_" + scope.toCode()))
-                    .toList();
+                    .toList());
+            // El local de la credencial: monitoring y alerting rechazan datos de otro local.
+            if (credential.getSiteCode() != null) {
+                authorities.add(new SimpleGrantedAuthority("SITE_" + credential.getSiteCode().toLowerCase()));
+            }
             SecurityContextHolder.getContext().setAuthentication(
                     new UsernamePasswordAuthenticationToken(
                             credential.getCode(), null, authorities));

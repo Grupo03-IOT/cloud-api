@@ -17,5 +17,10 @@ public record CreateCredentialResource(
         @NotEmpty
         @Schema(description = "What it may do. One of: readings:write, thresholds:read, edges:heartbeat, alerts:write",
                 example = "[\"readings:write\",\"thresholds:read\"]")
-        Set<String> scopes
+        Set<String> scopes,
+
+        @Size(max = 64)
+        @Schema(description = "Site the Edge sends data for. Required except for platform administrators",
+                example = "coworking-lima-centro")
+        String siteCode
 ) {}

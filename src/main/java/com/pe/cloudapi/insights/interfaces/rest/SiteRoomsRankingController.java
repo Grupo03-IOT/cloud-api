@@ -1,5 +1,7 @@
 package com.pe.cloudapi.insights.interfaces.rest;
 
+import com.pe.cloudapi.monitoring.interfaces.acl.MonitoringContextFacade;
+
 import com.pe.cloudapi.insights.application.internal.ports.in.RankSiteRoomsUseCase;
 import com.pe.cloudapi.insights.domain.model.queries.RankSiteRoomsQuery;
 import com.pe.cloudapi.insights.domain.model.valueobjects.Period;
@@ -32,6 +34,7 @@ public class SiteRoomsRankingController {
 
     private final RankSiteRoomsUseCase rankSiteRoomsUseCase;
     private final RoomAnalyticsResourceAssembler assembler;
+    private final MonitoringContextFacade monitoring;
 
     @GetMapping("/{siteId}/rooms")
     @Operation(
@@ -52,6 +55,7 @@ public class SiteRoomsRankingController {
                     required = true, example = "2026-10")
             @RequestParam String period) {
         Period parsed = Period.parse(period);
+        monitoring.requireSite(siteId);
         return assembler.toResource(siteId, parsed,
                 rankSiteRoomsUseCase.execute(new RankSiteRoomsQuery(siteId, parsed)));
     }

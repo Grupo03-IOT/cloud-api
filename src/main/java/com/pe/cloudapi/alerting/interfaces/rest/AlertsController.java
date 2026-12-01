@@ -1,5 +1,7 @@
 package com.pe.cloudapi.alerting.interfaces.rest;
 
+import com.pe.cloudapi.monitoring.interfaces.acl.MonitoringContextFacade;
+
 import com.pe.cloudapi.alerting.application.internal.ports.in.AcknowledgeAlertUseCase;
 import com.pe.cloudapi.alerting.application.internal.ports.in.GetAlertUseCase;
 import com.pe.cloudapi.alerting.application.internal.ports.in.ListAlertsUseCase;
@@ -49,6 +51,7 @@ public class AlertsController {
     private final GetAlertUseCase getAlert;
     private final AcknowledgeAlertUseCase acknowledgeAlert;
     private final AlertResourceAssembler assembler;
+    private final MonitoringContextFacade monitoring;
 
     @GetMapping
     @Operation(summary = "List alerts, newest first",
@@ -77,8 +80,12 @@ public class AlertsController {
             @Parameter(description = "true: only with a corrective action; false: only without")
             @RequestParam(name = "has_action", required = false) Boolean hasAction) {
 
+        monitoring.requireRoom(roomId);
+        var visible = monitoring.visibleRoomIds();
         return listAlerts.execute(assembler.toQuery(status, roomId, from, to, hasAction))
-                .stream().map(assembler::toResource).toList();
+                .stream().map(assembler::toResource)
+                .filter(alert -> visible.map(ids -> ids.contains(alert.roomId())).orElse(true))
+                .toList();
     }
 
     @GetMapping("/{alertId}")
@@ -90,7 +97,9 @@ public class AlertsController {
     })
     @PreAuthorize("hasRole('ADMIN')")
     public AlertResource get(@PathVariable UUID alertId) {
-        return assembler.toResource(getAlert.execute(new GetAlertQuery(alertId)));
+        AlertResource alert = assembler.toResource(getAlert.execute(new GetAlertQuery(alertId)));
+        monitoring.requireRoom(alert.roomId());
+        return alert;
     }
 
     /**
@@ -111,6 +120,9 @@ public class AlertsController {
     public AlertResource acknowledge(@PathVariable UUID alertId,
                                      @AuthenticationPrincipal Jwt jwt,
                                      @Valid @RequestBody AcknowledgeAlertResource resource) {
+        if (monitoring.visibleRoomIds().isPresent()) {
+            monitoring.requireRoom(getAlert.execute(new GetAlertQuery(alertId)).alert().getRoomId());
+        }
         return assembler.toResource(acknowledgeAlert.execute(
                 assembler.toCommand(alertId, AuthenticatedUser.idOf(jwt), resource)));
     }

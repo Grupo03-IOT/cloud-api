@@ -1,5 +1,6 @@
 package com.pe.cloudapi.monitoring.interfaces.rest;
 
+import com.pe.cloudapi.monitoring.application.internal.access.SiteAccess;
 import com.pe.cloudapi.monitoring.application.internal.ports.in.ClassifyRoomUseCase;
 import com.pe.cloudapi.monitoring.application.internal.ports.in.CreateRoomUseCase;
 import com.pe.cloudapi.monitoring.application.internal.ports.in.GetLatestReadingUseCase;
@@ -67,6 +68,7 @@ public class RoomsController {
     private final ClassifyRoomUseCase classifyRoomUseCase;
     private final CreateRoomUseCase createRoomUseCase;
     private final RoomResourceAssembler roomAssembler;
+    private final SiteAccess siteAccess;
     private final ReadingResourceAssemblerFromDomain readingAssembler;
 
     /**
@@ -82,6 +84,7 @@ public class RoomsController {
     @PreAuthorize("hasAnyRole('ADMIN', 'MEMBER')")
     public List<RoomResource> listRooms() {
         return listRoomsUseCase.execute().stream()
+                .filter(snapshot -> siteAccess.canSeeSite(snapshot.room().getSiteId()))
                 .map(roomAssembler::toResource)
                 .toList();
     }
@@ -94,6 +97,7 @@ public class RoomsController {
     @PreAuthorize("hasAnyRole('ADMIN', 'MEMBER')")
     public List<RoomResource> listUnclassified() {
         return listUnclassifiedRoomsUseCase.execute().stream()
+                .filter(snapshot -> siteAccess.canSeeSite(snapshot.room().getSiteId()))
                 .map(roomAssembler::toResource)
                 .toList();
     }
@@ -106,6 +110,7 @@ public class RoomsController {
     })
     @PreAuthorize("hasAnyRole('ADMIN', 'MEMBER')")
     public RoomResource getRoom(@PathVariable UUID roomId) {
+        siteAccess.requireRoom(roomId);
         return roomAssembler.toResource(getRoomUseCase.execute(new GetRoomQuery(roomId)));
     }
 
@@ -137,6 +142,7 @@ public class RoomsController {
             @Parameter(description = "Fin del rango, UTC", required = true)
             @RequestParam
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime to) {
+        siteAccess.requireRoom(roomId);
 
         return toResources(getReadingsInRangeUseCase.execute(
                 new GetReadingsInRangeQuery(roomId, from, to)));
@@ -151,6 +157,7 @@ public class RoomsController {
     })
     @PreAuthorize("hasAnyRole('ADMIN', 'MEMBER')")
     public ReadingResource getLatestReading(@PathVariable UUID roomId) {
+        siteAccess.requireRoom(roomId);
         return toResources(getLatestReadingUseCase.execute(new GetLatestReadingQuery(roomId))).getFirst();
     }
 
@@ -175,6 +182,8 @@ public class RoomsController {
     })
     @PreAuthorize("hasRole('ADMIN')")
     public RoomResource createRoom(@Valid @RequestBody CreateRoomResource resource) {
+        siteAccess.requireSite(resource.siteId());
+        siteAccess.requireRoomType(resource.roomTypeId());
         return roomAssembler.toResource(createRoomUseCase.execute(new RegisterRoomCommand(
                 resource.siteId(), resource.displayName(), resource.code(),
                 resource.roomTypeId(), resource.capacity())));
@@ -193,6 +202,8 @@ public class RoomsController {
     @PreAuthorize("hasRole('ADMIN')")
     public RoomResource classifyRoom(@PathVariable UUID roomId,
                                      @Valid @RequestBody ClassifyRoomResource resource) {
+        siteAccess.requireRoom(roomId);
+        siteAccess.requireRoomType(resource.roomTypeId());
         return roomAssembler.toResource(classifyRoomUseCase.execute(
                 new ClassifyRoomCommand(roomId, resource.roomTypeId(), resource.capacity())));
     }

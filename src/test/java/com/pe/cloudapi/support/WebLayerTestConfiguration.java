@@ -1,5 +1,12 @@
 package com.pe.cloudapi.support;
 
+import com.pe.cloudapi.iam.application.internal.ports.in.ManageProfileUseCase;
+import com.pe.cloudapi.monitoring.application.internal.access.SiteAccess;
+import com.pe.cloudapi.monitoring.interfaces.acl.MonitoringContextFacade;
+import com.pe.cloudapi.monitoring.domain.ports.out.SiteAccessRepository;
+import com.pe.cloudapi.monitoring.domain.ports.out.SiteRepository;
+import org.mockito.Mockito;
+
 import com.pe.cloudapi.alerting.infrastructure.configuration.AlertingErrorCatalogConfiguration;
 import com.pe.cloudapi.iam.infrastructure.authentication.ActiveAccountJwtConverter;
 import com.pe.cloudapi.iam.infrastructure.authentication.ApiKeyAuthenticationFilter;
@@ -48,6 +55,42 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 })
 @EnableWebSecurity
 public class WebLayerTestConfiguration {
+
+    /**
+     * Sin restricciones por coworking: los tests de controlador comprueban el
+     * contrato HTTP. El acceso por coworking se prueba aparte.
+     */
+    @Bean
+    SiteAccess permissiveSiteAccess() {
+        SiteAccess access = Mockito.mock(SiteAccess.class);
+        Mockito.when(access.canSeeSite(Mockito.any())).thenReturn(true);
+        Mockito.when(access.canSeeRoom(Mockito.any())).thenReturn(true);
+        return access;
+    }
+
+    @Bean
+    MonitoringContextFacade permissiveMonitoringFacade() {
+        MonitoringContextFacade facade = Mockito.mock(MonitoringContextFacade.class);
+        Mockito.when(facade.canManageMember(Mockito.any())).thenReturn(true);
+        Mockito.when(facade.canUseSiteCode(Mockito.any())).thenReturn(true);
+        Mockito.when(facade.effectiveSiteCode(Mockito.any())).thenAnswer(call -> call.getArgument(0));
+        return facade;
+    }
+
+    @Bean
+    SiteAccessRepository siteAccessRepository() {
+        return Mockito.mock(SiteAccessRepository.class);
+    }
+
+    @Bean
+    SiteRepository siteRepositoryForAccess() {
+        return Mockito.mock(SiteRepository.class);
+    }
+
+    @Bean
+    ManageProfileUseCase manageProfileUseCase() {
+        return Mockito.mock(ManageProfileUseCase.class);
+    }
 
     @Bean
     FilterRegistrationBean<ApiKeyAuthenticationFilter> apiKeyFilterOnlyInSecurityChain(

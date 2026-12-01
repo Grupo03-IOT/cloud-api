@@ -1,5 +1,7 @@
 package com.pe.cloudapi.monitoring.interfaces.rest;
 
+import com.pe.cloudapi.monitoring.application.internal.access.SiteAccess;
+
 import com.pe.cloudapi.monitoring.application.internal.ports.in.FileDiscomfortReportUseCase;
 import com.pe.cloudapi.monitoring.application.internal.ports.in.ListDiscomfortReportsUseCase;
 import com.pe.cloudapi.monitoring.domain.model.queries.ListDiscomfortReportsQuery;
@@ -47,6 +49,7 @@ public class DiscomfortReportsController {
     private final FileDiscomfortReportUseCase fileReport;
     private final ListDiscomfortReportsUseCase listReports;
     private final DiscomfortReportResourceAssembler assembler;
+    private final SiteAccess siteAccess;
 
     /**
      * El usuario sale del token; un {@code user_id} en el cuerpo se ignora.
@@ -99,8 +102,12 @@ public class DiscomfortReportsController {
             @Parameter(description = "true: only with a discrepancy; false: only without")
             @RequestParam(required = false) Boolean discrepancy) {
 
+        siteAccess.requireRoom(roomId);
+        var visible = siteAccess.restrictedRoomIds();
         return listReports.execute(assembler.toQuery(roomId, category, from, to, discrepancy))
-                .stream().map(assembler::toResource).toList();
+                .stream().map(assembler::toResource)
+                .filter(report -> visible.map(ids -> ids.contains(report.roomId())).orElse(true))
+                .toList();
     }
 
     @GetMapping("/mine")
@@ -135,7 +142,10 @@ public class DiscomfortReportsController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime to) {
 
         ListDiscomfortReportsQuery range = ListDiscomfortReportsQuery.between(from, to);
+        var visible = siteAccess.restrictedRoomIds();
         return listReports.summarize(range.from(), range.to())
-                .stream().map(assembler::toResource).toList();
+                .stream().map(assembler::toResource)
+                .filter(summary -> visible.map(ids -> ids.contains(summary.roomId())).orElse(true))
+                .toList();
     }
 }

@@ -32,6 +32,9 @@ public class ApiCredentialEntity extends AuditableModel {
     @Column(name = "active", nullable = false)
     private Boolean active;
 
+    @Column(name = "site_code", length = 64)
+    private String siteCode;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "api_credential_scope", schema = "iam",
             joinColumns = @JoinColumn(name = "credential_id"))

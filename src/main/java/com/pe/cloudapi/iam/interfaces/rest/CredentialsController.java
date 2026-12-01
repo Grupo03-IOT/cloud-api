@@ -1,5 +1,8 @@
 package com.pe.cloudapi.iam.interfaces.rest;
 
+import com.pe.cloudapi.iam.domain.model.errors.IamError;
+import com.pe.cloudapi.monitoring.interfaces.acl.MonitoringContextFacade;
+
 import com.pe.cloudapi.iam.application.internal.ports.in.CreateApiCredentialUseCase;
 import com.pe.cloudapi.iam.application.internal.ports.in.ListApiCredentialsUseCase;
 import com.pe.cloudapi.iam.application.internal.ports.in.RevokeApiCredentialUseCase;
@@ -41,6 +44,7 @@ public class CredentialsController {
     private final CreateApiCredentialUseCase createApiCredential;
     private final ListApiCredentialsUseCase listApiCredentials;
     private final RevokeApiCredentialUseCase revokeApiCredential;
+    private final MonitoringContextFacade monitoring;
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
@@ -60,7 +64,16 @@ public class CredentialsController {
         Set<Scope> scopes = resource.scopes().stream().map(Scope::fromCode)
                 .collect(Collectors.toSet());
 
-        CreatedCredential created = createApiCredential.execute(resource.code(), scopes);
+        String siteCode = resource.siteCode() == null || resource.siteCode().isBlank()
+                ? null : resource.siteCode().trim();
+        boolean platform = monitoring.visibleSiteCodes().isEmpty();
+        if (siteCode == null && !platform) {
+            throw IamError.CREDENTIAL_SITE_REQUIRED.with();
+        }
+        if (siteCode != null && !monitoring.canUseSiteCode(siteCode)) {
+            throw IamError.SITE_NOT_ALLOWED.with(siteCode);
+        }
+        CreatedCredential created = createApiCredential.execute(resource.code(), scopes, siteCode);
         return toResource(created.credential(), created.apiKey());
     }
 
@@ -70,7 +83,10 @@ public class CredentialsController {
     @ApiResponses(@ApiResponse(responseCode = "200", description = "Credentials returned"))
     @PreAuthorize("hasRole('ADMIN')")
     public List<CredentialResource> list() {
+        var visible = monitoring.visibleSiteCodes();
         return listApiCredentials.execute().stream()
+                .filter(credential -> visible.map(codes -> credential.getSiteCode() != null
+                        && codes.contains(credential.getSiteCode().toLowerCase())).orElse(true))
                 .map(credential -> toResource(credential, null))
                 .toList();
     }
@@ -86,6 +102,16 @@ public class CredentialsController {
     })
     @PreAuthorize("hasRole('ADMIN')")
     public void revoke(@PathVariable UUID credentialId) {
+        var visible = monitoring.visibleSiteCodes();
+        if (visible.isPresent()) {
+            boolean own = listApiCredentials.execute().stream()
+                    .anyMatch(credential -> credential.getId().equals(credentialId)
+                            && credential.getSiteCode() != null
+                            && visible.get().contains(credential.getSiteCode().toLowerCase()));
+            if (!own) {
+                throw IamError.CREDENTIAL_NOT_FOUND.with(credentialId);
+            }
+        }
         revokeApiCredential.execute(credentialId);
     }
 
@@ -95,6 +121,7 @@ public class CredentialsController {
                 credential.getCode(),
                 credential.isActive(),
                 credential.getScopes().stream().map(Scope::toCode).sorted().toList(),
-                apiKey);
+                apiKey,
+                credential.getSiteCode());
     }
 }

@@ -1,5 +1,7 @@
 package com.pe.cloudapi.monitoring.interfaces.rest;
 
+import com.pe.cloudapi.monitoring.application.internal.access.CredentialSite;
+
 import com.pe.cloudapi.monitoring.application.internal.ports.in.IngestReadingsUseCase;
 import com.pe.cloudapi.monitoring.interfaces.rest.resources.IngestResultResource;
 import com.pe.cloudapi.monitoring.interfaces.rest.resources.ReadingBatchResource;
@@ -62,7 +64,7 @@ public class ReadingsController {
     public ResponseEntity<IngestResultResource> ingest(
             @Valid @RequestBody ReadingBatchResource batch) {
         var result = ingestReadingsUseCase.execute(
-                assembler.toCommand(batch.siteCode(), batch.readings()));
+                assembler.toCommand(CredentialSite.effectiveSiteCode(batch.siteCode()), batch.readings()));
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(assembler.toResource(result));
     }

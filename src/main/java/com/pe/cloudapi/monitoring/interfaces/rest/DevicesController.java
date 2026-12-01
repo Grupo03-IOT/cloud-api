@@ -1,5 +1,7 @@
 package com.pe.cloudapi.monitoring.interfaces.rest;
 
+import com.pe.cloudapi.monitoring.application.internal.access.SiteAccess;
+
 import com.pe.cloudapi.monitoring.application.internal.ports.in.AssignDeviceRoomUseCase;
 import com.pe.cloudapi.monitoring.application.internal.ports.in.ListDevicesUseCase;
 import com.pe.cloudapi.monitoring.application.internal.ports.in.RegisterDeviceUseCase;
@@ -47,6 +49,7 @@ public class DevicesController {
     private final RegisterDeviceUseCase registerDeviceUseCase;
     private final AssignDeviceRoomUseCase assignDeviceRoomUseCase;
     private final DeviceResourceAssembler assembler;
+    private final SiteAccess siteAccess;
 
     @GetMapping
     @Operation(
@@ -65,7 +68,11 @@ public class DevicesController {
 
             @Parameter(description = "Solo los de las salas de este local")
             @RequestParam(required = false) UUID siteId) {
+        siteAccess.requireRoom(roomId);
+        siteAccess.requireSite(siteId);
+        var visible = siteAccess.restrictedRoomIds();
         return listDevicesUseCase.execute(new ListDevicesQuery(roomId, siteId)).stream()
+                .filter(status -> visible.map(ids -> ids.contains(status.device().getRoomId())).orElse(true))
                 .map(assembler::toResource)
                 .toList();
     }
@@ -80,6 +87,7 @@ public class DevicesController {
     })
     @PreAuthorize("hasRole('ADMIN')")
     public DeviceResource create(@Valid @RequestBody CreateDeviceResource resource) {
+        siteAccess.requireRoom(resource.roomId());
         return assembler.toResource(registerDeviceUseCase.execute(
                 new RegisterDeviceCommand(resource.code(), resource.roomId())));
     }
@@ -99,6 +107,8 @@ public class DevicesController {
     @PreAuthorize("hasRole('ADMIN')")
     public DeviceResource assignRoom(@PathVariable UUID deviceId,
                                      @Valid @RequestBody AssignDeviceRoomResource resource) {
+        siteAccess.requireDevice(deviceId);
+        siteAccess.requireRoom(resource.roomId());
         return assembler.toResource(assignDeviceRoomUseCase.execute(new AssignDeviceRoomCommand(
                 deviceId, resource.roomId(), Boolean.TRUE.equals(resource.confirmReassign()))));
     }
